@@ -1,0 +1,76 @@
+@startuml casos-de-uso
+title Raízes do Nordeste - Diagrama de Casos de Uso
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecaseBackgroundColor #FFF8E7
+skinparam usecaseBorderColor #B5651D
+
+actor "Cliente\n(App / Web / Totem / Pick-up)" as Cliente
+actor "Atendente\n(Balcão)" as Atendente
+actor "Cozinha" as Cozinha
+actor "Gerente da unidade" as Gerente
+actor "Administrador\n(Matriz)" as Admin
+actor "Gateway de\nPagamento externo" as Gateway <<sistema>>
+
+rectangle "API Raízes do Nordeste" {
+  usecase "UC01 Cadastrar-se e\ndar consentimentos" as UC01
+  usecase "UC02 Autenticar (login JWT)" as UC02
+  usecase "UC03 Consultar cardápio\nda unidade" as UC03
+  usecase "UC04 Realizar pedido" as UC04
+  usecase "Validar estoque e\nreservar itens" as UCest
+  usecase "Aplicar cupom /\nresgatar pontos" as UCdesc
+  usecase "UC05 Solicitar pagamento" as UC05
+  usecase "UC06 Confirmar pagamento\n(webhook)" as UC06
+  usecase "UC07 Acompanhar pedido" as UC07
+  usecase "UC08 Atualizar status\n(preparo / pronto / entregue)" as UC08
+  usecase "UC09 Cancelar pedido" as UC09
+  usecase "UC10 Consultar pontos\n(fidelidade)" as UC10
+  usecase "UC11 Exercer direitos LGPD\n(exportar / revogar / excluir)" as UC11
+  usecase "UC12 Movimentar estoque\nda unidade" as UC12
+  usecase "UC13 Manter cardápio\nda unidade" as UC13
+  usecase "UC14 Manter unidades,\nprodutos e campanhas" as UC14
+  usecase "UC15 Consultar relatórios\nde vendas" as UC15
+  usecase "UC16 Consultar auditoria" as UC16
+  usecase "Registrar auditoria" as UCaud
+}
+
+Cliente --> UC01
+Cliente --> UC02
+Cliente --> UC03
+Cliente --> UC04
+Cliente --> UC05
+Cliente --> UC07
+Cliente --> UC09
+Cliente --> UC10
+Cliente --> UC11
+
+Atendente --> UC02
+Atendente --> UC04
+Atendente --> UC05
+Atendente --> UC08
+Atendente --> UC09
+
+Cozinha --> UC02
+Cozinha --> UC08
+
+Gerente --> UC09
+Gerente --> UC12
+Gerente --> UC13
+Gerente --> UC15
+Gerente --> UC16
+
+Admin --> UC14
+Admin --> UC15
+Admin --> UC16
+
+UC05 --> Gateway
+Gateway --> UC06
+
+UC04 ..> UCest : <<include>>
+UCdesc ..> UC04 : <<extend>>
+UC04 ..> UCaud : <<include>>
+UC08 ..> UCaud : <<include>>
+UC09 ..> UCaud : <<include>>
+UC12 ..> UCaud : <<include>>
+@enduml

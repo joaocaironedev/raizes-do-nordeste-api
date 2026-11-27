@@ -1,0 +1,23 @@
+@startuml estados
+title Ciclo de vida do pedido (máquina de estados)
+skinparam stateBackgroundColor #FFF8E7
+skinparam stateBorderColor #B5651D
+
+[*] --> AGUARDANDO_PAGAMENTO : POST /pedidos\n(estoque reservado)
+AGUARDANDO_PAGAMENTO --> PAGO : pagamento APROVADO\n(ou webhook)
+AGUARDANDO_PAGAMENTO --> PAGAMENTO_RECUSADO : pagamento RECUSADO
+PAGAMENTO_RECUSADO --> PAGAMENTO_RECUSADO : nova recusa (< 3)
+PAGAMENTO_RECUSADO --> PAGO : nova tentativa aprovada
+PAGAMENTO_RECUSADO --> CANCELADO : 3ª recusa (automático)
+AGUARDANDO_PAGAMENTO --> CANCELADO : cliente / atendente / gerente
+PAGAMENTO_RECUSADO --> CANCELADO : cliente / atendente / gerente
+PAGO --> EM_PREPARO : COZINHA ou GERENTE
+EM_PREPARO --> PRONTO : COZINHA ou GERENTE
+PRONTO --> ENTREGUE : ATENDENTE ou GERENTE
+PAGO --> CANCELADO : só GERENTE + motivo\n(pagamento ESTORNADO)
+EM_PREPARO --> CANCELADO : só GERENTE + motivo
+ENTREGUE --> [*]
+CANCELADO --> [*] : estoque e pontos devolvidos
+
+note right of PRONTO : PRONTO e ENTREGUE\nnão podem ser cancelados (409)
+@enduml

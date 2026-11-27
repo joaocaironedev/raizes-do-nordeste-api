@@ -1,0 +1,190 @@
+@startuml classes
+title Raízes do Nordeste - Diagrama de Classes (visão de domínio)
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #FFFDF5
+skinparam classBorderColor #7A4E2D
+hide empty members
+
+enum Perfil {
+  CLIENTE
+  ATENDENTE
+  COZINHA
+  GERENTE
+  ADMIN
+}
+enum CanalPedido {
+  APP
+  TOTEM
+  BALCAO
+  PICKUP
+  WEB
+}
+enum StatusPedido {
+  AGUARDANDO_PAGAMENTO
+  PAGAMENTO_RECUSADO
+  PAGO
+  EM_PREPARO
+  PRONTO
+  ENTREGUE
+  CANCELADO
+}
+enum StatusPagamento {
+  PENDENTE
+  APROVADO
+  RECUSADO
+  ERRO
+  ESTORNADO
+}
+
+class Unidade {
+  id: int
+  nome: str
+  cidade: str
+  uf: str
+  formato: FormatoUnidade
+  ativa: bool
+}
+
+class Usuario {
+  id: int
+  nome: str
+  email: str
+  senhaHash: str
+  perfil: Perfil
+  ativo: bool
+  anonimizar()
+}
+
+class Consentimento {
+  tipo: TipoConsentimento
+  concedido: bool
+  versaoTermo: str
+  registradoEm: datetime
+}
+
+class Produto {
+  id: int
+  nome: str
+  categoria: str
+  precoBase: Decimal
+  sazonal: bool
+  exigeCozinhaCompleta: bool
+}
+
+class CardapioItem {
+  preco: Decimal
+  disponivel: bool
+  disponivelDe: date
+  disponivelAte: date
+  disponivelEm(dia): bool
+}
+
+class Estoque {
+  quantidade: int
+  reservar(qtd)
+  devolver(qtd)
+}
+
+class MovimentacaoEstoque {
+  tipo: TipoMovimentacao
+  quantidade: int
+  saldoApos: int
+  motivo: str
+}
+
+class Pedido {
+  id: int
+  canalPedido: CanalPedido
+  status: StatusPedido
+  subtotal: Decimal
+  desconto: Decimal
+  total: Decimal
+  pontosResgatados: int
+  tentativasRecusadas: int
+  idempotencyKey: str
+  mudarStatus(novo, perfil)
+  cancelar(perfil, motivo)
+}
+
+class ItemPedido {
+  quantidade: int
+  precoUnitario: Decimal
+  subtotal: Decimal
+}
+
+class Pagamento {
+  valor: Decimal
+  forma: FormaPagamento
+  status: StatusPagamento
+  transacaoExternaId: str
+  chaveIdempotencia: str
+  chamadasGateway: int
+}
+
+class Campanha {
+  codigo: str
+  tipoDesconto: TipoDesconto
+  valor: Decimal
+  inicio: date
+  fim: date
+  valorMinimo: Decimal
+  calcularDesconto(subtotal): Decimal
+}
+
+class LancamentoFidelidade {
+  tipo: TipoLancamento
+  pontos: int
+  descricao: str
+}
+
+class Auditoria {
+  acao: str
+  entidade: str
+  entidadeId: str
+  detalhes: dict
+  requestId: str
+}
+
+interface GatewayPagamento <<porta>> {
+  cobrar(chave, valor, forma, token): RespostaGateway
+}
+class GatewayPagamentoMock <<infraestrutura>>
+GatewayPagamentoMock ..|> GatewayPagamento
+
+class PedidoService <<aplicação>> {
+  criar(ator, NovoPedido, idempotencyKey)
+  listar(ator, filtros)
+  mudarStatus(ator, id, status)
+  cancelar(ator, id, motivo)
+}
+class PagamentoService <<aplicação>> {
+  solicitar(ator, pedidoId, token, gateway)
+  processarWebhook(corpo, assinatura)
+}
+
+Unidade "1" -- "0..*" Usuario : lota >
+Usuario "1" *-- "0..*" Consentimento
+Unidade "1" *-- "0..*" CardapioItem
+CardapioItem "0..*" --> "1" Produto
+Unidade "1" *-- "0..*" Estoque
+Estoque "0..*" --> "1" Produto
+Estoque "1" -- "0..*" MovimentacaoEstoque : histórico
+Pedido "0..*" --> "1" Unidade
+Pedido "0..*" --> "0..1" Usuario : cliente
+Pedido "1" *-- "1..*" ItemPedido
+ItemPedido "0..*" --> "1" Produto
+Pedido "1" o-- "0..*" Pagamento
+Pedido "0..*" --> "0..1" Campanha
+Usuario "1" *-- "0..*" LancamentoFidelidade
+Pedido --> CanalPedido
+Pedido --> StatusPedido
+Pagamento --> StatusPagamento
+Usuario --> Perfil
+
+PedidoService ..> Pedido
+PedidoService ..> Estoque : reserva / devolve
+PagamentoService ..> GatewayPagamento : usa
+PagamentoService ..> Pedido : atualiza status
+PagamentoService ..> LancamentoFidelidade : credita pontos
+PedidoService ..> Auditoria : registra
+@enduml

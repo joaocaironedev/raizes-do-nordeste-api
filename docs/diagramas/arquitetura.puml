@@ -1,0 +1,59 @@
+@startuml arquitetura
+title Arquitetura em camadas e implantação
+skinparam componentStyle rectangle
+skinparam rectangleBackgroundColor #FFFDF5
+skinparam rectangleBorderColor #7A4E2D
+
+rectangle "Canais (clientes da API)" as canais {
+  [App] as app
+  [Totem] as totem
+  [Balcão (PDV)] as balcao
+  [Web / Pick-up] as web
+}
+
+node "Container: api (uvicorn, 2 workers)\nescala horizontal atrás de um balanceador" as api {
+  rectangle "API (app/api)" as camadaApi {
+    [Routers REST + Swagger] as routers
+    [Auth JWT / perfis] as auth
+    [Erro padrão + X-Request-ID] as erros
+  }
+  rectangle "Application (app/application)" as camadaApp {
+    [PedidoService] as ps
+    [PagamentoService] as pgs
+    [EstoqueService] as es
+    [FidelidadeService] as fs
+    [UsuarioService (LGPD)] as us
+    [Catalogo / Relatório] as cr
+    interface "GatewayPagamento\n(porta)" as porta
+  }
+  rectangle "Domain (app/domain)" as camadaDom {
+    [Regras: transições de status,\ncanal x perfil, descontos, pontos] as regras
+    [Enums e erros de negócio] as enums
+  }
+  rectangle "Infrastructure (app/infrastructure)" as camadaInfra {
+    [SQLAlchemy models + sessão] as orm
+    [GatewayPagamentoMock] as mock
+    [Auditoria] as aud
+  }
+}
+
+database "PostgreSQL 16\n(container db, volume persistente)" as pg
+cloud "Provedor de pagamento\n(simulado)" as gw
+
+canais --> routers : HTTPS / JSON
+routers --> auth
+routers --> ps
+routers --> pgs
+ps --> regras
+pgs --> regras
+ps --> es
+pgs --> fs
+pgs --> porta
+mock ..|> porta
+mock ..> gw : cobrar (idempotente)
+gw ..> routers : webhook assinado (HMAC)
+ps --> aud
+es --> orm
+orm --> pg : pool de conexões\n(pool_pre_ping)
+aud --> orm
+@enduml

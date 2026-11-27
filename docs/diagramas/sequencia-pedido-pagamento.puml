@@ -1,0 +1,69 @@
+@startuml sequencia
+title Fluxo crítico: Pedido -> Pagamento externo -> Atualização de status
+autonumber
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+
+actor "Cliente (App/Totem)" as C
+participant "API\n(routers)" as API
+participant "PedidoService" as PS
+participant "EstoqueService" as ES
+participant "PagamentoService" as PG
+participant "Gateway\n(externo/mock)" as GW
+database "PostgreSQL" as DB
+actor "Cozinha" as K
+
+C -> API : POST /pedidos {canalPedido, unidadeId, itens, formaPagamento}\nAuthorization: Bearer JWT, Idempotency-Key
+API -> API : valida token, perfil e contrato (422 se canalPedido ausente)
+API -> PS : criar(ator, dados)
+PS -> DB : Idempotency-Key já usada?
+alt chave repetida
+  PS --> API : pedido existente
+  API --> C : 200 (sem duplicar)
+end
+PS -> DB : unidade ativa? produto no cardápio e na temporada?
+alt unidade/produto inexistente
+  PS --> API : NaoEncontrado
+  API --> C : 404 + erro padrão
+end
+PS -> PS : preço vem do cardápio da unidade;\naplica cupom / pontos
+PS -> DB : INSERT pedido (AGUARDANDO_PAGAMENTO)
+PS -> ES : reservarItens()
+ES -> DB : SELECT ... FOR UPDATE (estoques)
+alt estoque insuficiente
+  ES --> PS : Conflito
+  PS -> DB : ROLLBACK (nada é gravado)
+  API --> C : 409 ESTOQUE_INSUFICIENTE
+end
+ES -> DB : baixa estoque + movimentação RESERVA_PEDIDO
+PS -> DB : auditoria PEDIDO_CRIADO + COMMIT
+API --> C : 201 {id, status: AGUARDANDO_PAGAMENTO, total}
+
+C -> API : POST /pagamentos {pedidoId, tokenPagamento}
+API -> PG : solicitar()
+PG -> DB : INSERT pagamento (PENDENTE, chave de idempotência)
+loop até 3 chamadas (backoff 0,1s / 0,2s)
+  PG -> GW : cobrar(chave, valor, forma, token)
+  GW --> PG : APROVADO | RECUSADO | PENDENTE | timeout
+end
+alt APROVADO
+  PG -> DB : pagamento APROVADO, pedido PAGO,\ncrédito de pontos, auditoria
+  API --> C : 201 {statusPedido: PAGO}
+else RECUSADO
+  PG -> DB : pagamento RECUSADO, pedido PAGAMENTO_RECUSADO\n(na 3ª recusa: CANCELADO + estoque devolvido)
+  API --> C : 201 {statusPedido: PAGAMENTO_RECUSADO, mensagem}
+else PENDENTE (PIX)
+  API --> C : 201 {statusPedido: AGUARDANDO_PAGAMENTO}
+  GW -> API : POST /pagamentos/webhook (X-Assinatura HMAC)
+  API -> PG : processarWebhook() idempotente
+  PG -> DB : pedido PAGO
+else gateway fora do ar
+  PG -> DB : pagamento ERRO, auditoria
+  API --> C : 503 GATEWAY_INDISPONIVEL (pedido segue reservado)
+end
+
+K -> API : PATCH /pedidos/{id}/status {EM_PREPARO} ... {PRONTO}
+API -> PS : mudarStatus() valida transição e perfil
+PS -> DB : UPDATE status + auditoria STATUS_PEDIDO_ALTERADO
+API --> K : 200
+@enduml

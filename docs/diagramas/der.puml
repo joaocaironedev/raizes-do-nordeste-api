@@ -1,0 +1,198 @@
+@startuml der
+title Raízes do Nordeste - DER (modelo físico, PostgreSQL)
+hide circle
+skinparam linetype ortho
+skinparam classBackgroundColor #FFFDF5
+skinparam classBorderColor #7A4E2D
+skinparam classHeaderBackgroundColor #F2C46D
+
+entity "unidades" as unidades {
+  * id : integer <<PK>>
+  --
+  * nome : varchar(120) <<UK>>
+  * cidade : varchar(80)
+  * uf : char(2)
+  * formato : COMPLETA | REDUZIDA
+  * ativa : boolean
+  * criado_em : timestamptz
+}
+
+entity "usuarios" as usuarios {
+  * id : integer <<PK>>
+  --
+  * nome : varchar(120)
+  * email : varchar(160) <<UK>>
+  * senha_hash : varchar(100)  (bcrypt)
+  * perfil : CLIENTE|ATENDENTE|COZINHA|GERENTE|ADMIN
+  unidade_id : integer <<FK>>
+  telefone : varchar(20)
+  data_nascimento : date
+  * ativo : boolean
+  anonimizado_em : timestamptz
+  * criado_em : timestamptz
+}
+
+entity "consentimentos" as consentimentos {
+  * id : integer <<PK>>
+  --
+  * usuario_id : integer <<FK>>
+  * tipo : FIDELIDADE | MARKETING_SEGMENTADO
+  * concedido : boolean
+  * versao_termo : varchar(20)
+  * registrado_em : timestamptz
+}
+
+entity "produtos" as produtos {
+  * id : integer <<PK>>
+  --
+  * nome : varchar(120) <<UK>>
+  descricao : varchar(400)
+  * categoria : varchar(40)
+  * preco_base : numeric(10,2)  CHECK > 0
+  * sazonal : boolean
+  * exige_cozinha_completa : boolean
+  * ativo : boolean
+}
+
+entity "cardapio_itens" as cardapio {
+  * id : integer <<PK>>
+  --
+  * unidade_id : integer <<FK>>
+  * produto_id : integer <<FK>>
+  * preco : numeric(10,2)  CHECK > 0
+  * disponivel : boolean
+  disponivel_de : date
+  disponivel_ate : date
+  UK (unidade_id, produto_id)
+}
+
+entity "estoques" as estoques {
+  * id : integer <<PK>>
+  --
+  * unidade_id : integer <<FK>>
+  * produto_id : integer <<FK>>
+  * quantidade : integer  CHECK >= 0
+  * atualizado_em : timestamptz
+  UK (unidade_id, produto_id)
+}
+
+entity "movimentacoes_estoque" as movs {
+  * id : integer <<PK>>
+  --
+  * unidade_id : integer <<FK>>
+  * produto_id : integer <<FK>>
+  * tipo : ENTRADA|SAIDA|AJUSTE|RESERVA_PEDIDO|ESTORNO_PEDIDO
+  * quantidade : integer
+  * saldo_apos : integer
+  motivo : varchar(200)
+  pedido_id : integer <<FK>>
+  usuario_id : integer <<FK>>
+  * criado_em : timestamptz
+}
+
+entity "campanhas" as campanhas {
+  * id : integer <<PK>>
+  --
+  * codigo : varchar(30) <<UK>>
+  * descricao : varchar(200)
+  * tipo_desconto : PERCENTUAL | VALOR_FIXO
+  * valor : numeric(10,2)
+  * inicio : date
+  * fim : date  CHECK fim >= inicio
+  unidade_id : integer <<FK>>  (nulo = rede)
+  canal : canal_pedido  (nulo = todos)
+  * valor_minimo : numeric(10,2)
+  * ativa : boolean
+}
+
+entity "pedidos" as pedidos {
+  * id : integer <<PK>>
+  --
+  * unidade_id : integer <<FK>>
+  cliente_id : integer <<FK>>
+  * criado_por_id : integer <<FK>>
+  * canal_pedido : APP|TOTEM|BALCAO|PICKUP|WEB
+  * status : status_pedido
+  * forma_pagamento : PIX|CARTAO_CREDITO|CARTAO_DEBITO|MOCK
+  * subtotal : numeric(10,2)
+  * desconto : numeric(10,2)
+  * total : numeric(10,2)  CHECK >= 0
+  campanha_id : integer <<FK>>
+  * pontos_resgatados : integer
+  * tentativas_recusadas : integer
+  idempotency_key : varchar(80) <<UK>>
+  observacao : varchar(200)
+  * criado_em : timestamptz
+  * atualizado_em : timestamptz
+}
+
+entity "itens_pedido" as itens {
+  * id : integer <<PK>>
+  --
+  * pedido_id : integer <<FK>>
+  * produto_id : integer <<FK>>
+  * quantidade : integer  CHECK > 0
+  * preco_unitario : numeric(10,2)
+  * subtotal : numeric(10,2)
+}
+
+entity "pagamentos" as pagamentos {
+  * id : integer <<PK>>
+  --
+  * pedido_id : integer <<FK>>
+  * valor : numeric(10,2)
+  * forma : forma_pagamento
+  * status : PENDENTE|APROVADO|RECUSADO|ERRO|ESTORNADO
+  transacao_externa_id : varchar(80) <<UK>>
+  * chave_idempotencia : varchar(80) <<UK>>
+  codigo_retorno : varchar(40)
+  mensagem_retorno : varchar(200)
+  * chamadas_gateway : integer
+  * criado_em : timestamptz
+  * atualizado_em : timestamptz
+}
+
+entity "lancamentos_fidelidade" as fidelidade {
+  * id : integer <<PK>>
+  --
+  * usuario_id : integer <<FK>>
+  pedido_id : integer <<FK>>
+  * tipo : CREDITO|RESGATE|ESTORNO_CREDITO|ESTORNO_RESGATE
+  * pontos : integer  (+/-)
+  * descricao : varchar(200)
+  * criado_em : timestamptz
+}
+
+entity "auditoria" as auditoria {
+  * id : integer <<PK>>
+  --
+  usuario_id : integer <<FK>>
+  unidade_id : integer <<FK>>
+  * acao : varchar(50)
+  * entidade : varchar(40)
+  entidade_id : varchar(40)
+  detalhes : json
+  request_id : varchar(64)
+  ip : varchar(45)
+  * criado_em : timestamptz
+}
+
+unidades ||--o{ usuarios : "lota (funcionários)"
+usuarios ||--o{ consentimentos : registra
+unidades ||--o{ cardapio : oferece
+produtos ||--o{ cardapio : "aparece em"
+unidades ||--o{ estoques : "possui estoque próprio"
+produtos ||--o{ estoques
+estoques ||..o{ movs : "histórico (unidade+produto)"
+unidades ||--o{ pedidos : recebe
+usuarios |o--o{ pedidos : "cliente (opcional no balcão)"
+campanhas |o--o{ pedidos : "aplicada em"
+pedidos ||--|{ itens : contém
+produtos ||--o{ itens
+pedidos ||--o{ pagamentos : "tentativas (desacoplado)"
+pedidos |o--o{ movs : "reserva / estorno"
+usuarios ||--o{ fidelidade : "extrato de pontos"
+pedidos |o--o{ fidelidade
+unidades |o--o{ campanhas : "escopo opcional"
+usuarios |o--o{ auditoria : "quem fez"
+@enduml
