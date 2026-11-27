@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: raizes
+      POSTGRES_PASSWORD: raizes
+      POSTGRES_DB: raizes
+    ports:
+      - "5432:5432"
+    volumes:
+      - dados_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U raizes -d raizes"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://raizes:raizes@db:5432/raizes
+      JWT_SECRET: chave-apenas-para-demonstracao-local-com-mais-de-32-caracteres
+      WEBHOOK_SECRET: segredo-webhook-local-troque-em-producao  # mesmo valor da variável da coleção Postman
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+volumes:
+  dados_pg:
