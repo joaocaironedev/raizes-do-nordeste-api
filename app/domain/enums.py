@@ -1,5 +1,3 @@
-"""Vocabulário do domínio. Os valores são gravados como texto no banco."""
-
 from enum import StrEnum
 
 
@@ -45,8 +43,8 @@ class StatusPagamento(StrEnum):
 
 
 class FormatoUnidade(StrEnum):
-    COMPLETA = "COMPLETA"  # cozinha completa
-    REDUZIDA = "REDUZIDA"  # quiosque / formato compacto
+    COMPLETA = "COMPLETA"
+    REDUZIDA = "REDUZIDA"
 
 
 class TipoMovimentacao(StrEnum):

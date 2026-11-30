@@ -1,5 +1,3 @@
-"""Caso de uso central: realizar pedido, acompanhar, mudar status e cancelar."""
-
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal

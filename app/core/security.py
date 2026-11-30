@@ -1,5 +1,3 @@
-"""Hash de senha (bcrypt) e emissão/validação de token JWT."""
-
 import uuid
 from datetime import datetime, timedelta, timezone
 

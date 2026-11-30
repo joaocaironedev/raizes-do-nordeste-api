@@ -1,5 +1,3 @@
-"""Rotas de gestão: estoque por unidade, auditoria, relatórios da matriz e health check."""
-
 from datetime import date, timedelta
 from typing import Literal
 

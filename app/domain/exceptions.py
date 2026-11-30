@@ -1,9 +1,3 @@
-"""Erros de negócio.
-
-O domínio não conhece HTTP: cada classe representa um *tipo* de falha e a camada
-de API (app/api/errors.py) decide o status code correspondente.
-"""
-
 
 class ErroDominio(Exception):
     codigo = "ERRO_DE_NEGOCIO"

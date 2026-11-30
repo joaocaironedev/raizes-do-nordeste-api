@@ -1,5 +1,3 @@
-"""Relatórios consolidados para a matriz (vendas por canal, unidade ou produto) e consulta de auditoria."""
-
 from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy import desc, func, select

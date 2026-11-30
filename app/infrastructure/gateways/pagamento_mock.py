@@ -1,14 +1,3 @@
-"""Gateway de pagamento SIMULADO.
-
-Imita o comportamento de um provedor real (sandbox): o resultado depende do
-token de teste enviado, como fazem os "cartões de teste" dos gateways de mercado.
-
-    tok_aprovado      -> APROVADO (padrão quando nenhum token é enviado)
-    tok_recusado      -> RECUSADO (ex.: saldo insuficiente)
-    tok_pendente      -> PENDENTE (PIX: confirmação chega depois pelo webhook)
-    tok_indisponivel  -> TimeoutError (gateway fora do ar; testa as retentativas)
-"""
-
 import uuid
 from decimal import Decimal
 

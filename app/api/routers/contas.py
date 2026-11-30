@@ -1,5 +1,3 @@
-"""Rotas de autenticação, usuários (incluindo direitos LGPD) e fidelidade."""
-
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 

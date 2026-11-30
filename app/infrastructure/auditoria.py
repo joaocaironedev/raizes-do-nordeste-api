@@ -1,9 +1,3 @@
-"""Registro de auditoria de ações sensíveis.
-
-O request_id e o IP vêm de variáveis de contexto preenchidas pelo middleware da API,
-assim os serviços não precisam conhecer o objeto Request do FastAPI.
-"""
-
 from contextvars import ContextVar
 
 from sqlalchemy.orm import Session

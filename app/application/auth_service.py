@@ -1,5 +1,3 @@
-"""Casos de uso de cadastro e login."""
-
 from datetime import date
 
 from sqlalchemy import select

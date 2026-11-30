@@ -1,5 +1,3 @@
-"""Mapeamento ORM das tabelas. Deve estar sempre alinhado com o DER (docs/diagramas/der)."""
-
 from datetime import date, datetime, timezone
 from decimal import Decimal
 

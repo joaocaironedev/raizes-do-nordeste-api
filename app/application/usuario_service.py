@@ -1,5 +1,3 @@
-"""Usuários, permissões por unidade e direitos do titular (LGPD)."""
-
 import secrets
 from datetime import datetime, timezone
 

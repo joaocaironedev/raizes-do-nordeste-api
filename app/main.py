@@ -1,5 +1,3 @@
-"""Ponto de entrada da API Raízes do Nordeste."""
-
 import logging
 import time
 import uuid

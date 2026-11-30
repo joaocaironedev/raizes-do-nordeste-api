@@ -1,5 +1,3 @@
-"""Contratos de request/response da API (JSON em camelCase)."""
-
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Generic, TypeVar
@@ -47,8 +45,6 @@ class Erro(Modelo):
     path: str = Field(examples=["/pedidos"])
     request_id: str | None = None
 
-
-# --- Auth / usuários -------------------------------------------------------
 
 class RegistroIn(Modelo):
     nome: str = Field(min_length=2, max_length=120, examples=["Maria das Dores"])
@@ -110,8 +106,6 @@ class ConsentimentosIn(Modelo):
     fidelidade: bool | None = None
     marketing_segmentado: bool | None = None
 
-
-# --- Catálogo --------------------------------------------------------------
 
 class UnidadeIn(Modelo):
     nome: str = Field(min_length=3, max_length=120)
@@ -216,8 +210,6 @@ class CampanhaOut(Modelo):
     ativa: bool
 
 
-# --- Estoque ---------------------------------------------------------------
-
 class MovimentacaoIn(Modelo):
     produto_id: int = Field(gt=0)
     tipo: TipoMovimentacao = Field(description="ENTRADA, SAIDA ou AJUSTE (contagem física).")
@@ -242,8 +234,6 @@ class EstoqueOut(Modelo):
     quantidade: int
     atualizado_em: datetime
 
-
-# --- Pedidos e pagamentos --------------------------------------------------
 
 class ItemIn(Modelo):
     produto_id: int = Field(gt=0, examples=[1])
@@ -326,8 +316,6 @@ class WebhookIn(Modelo):
     transacao_id: str
     status: str = Field(examples=["APROVADO"])
 
-
-# --- Fidelidade / relatórios / auditoria ----------------------------------
 
 class SaldoOut(Modelo):
     pontos: int

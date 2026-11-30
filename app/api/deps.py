@@ -1,5 +1,3 @@
-"""Dependências do FastAPI: sessão, usuário autenticado, autorização por perfil e paginação."""
-
 from dataclasses import dataclass
 
 import jwt

@@ -1,5 +1,3 @@
-"""Configurações da aplicação, lidas de variáveis de ambiente (ou do arquivo .env)."""
-
 from decimal import Decimal
 from functools import lru_cache
 
@@ -15,13 +13,11 @@ class Settings(BaseSettings):
     # Banco: PostgreSQL no docker-compose; SQLite como alternativa sem instalação.
     database_url: str = "sqlite:///./raizes.db"
 
-    # Autenticação
     jwt_secret: str = "chave-local-de-desenvolvimento-troque-em-producao-123"
     jwt_algoritmo: str = "HS256"
     jwt_expira_minutos: int = 60
     bcrypt_rounds: int = 12
 
-    # Integração de pagamento (mock)
     webhook_secret: str = "segredo-webhook-local-troque-em-producao"
     gateway_timeout_segundos: float = 2.0
     gateway_retentativas: int = 2  # novas tentativas após a primeira falha técnica

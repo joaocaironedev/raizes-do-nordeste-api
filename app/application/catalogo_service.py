@@ -1,5 +1,3 @@
-"""Unidades, produtos, cardápio por unidade e campanhas promocionais."""
-
 from datetime import date
 
 from sqlalchemy import func, or_, select
@@ -15,8 +13,6 @@ from app.infrastructure.db.models import Campanha, CardapioItem, Estoque, Produt
 def paginar(db: Session, consulta, contagem, page: int, limit: int):
     return db.scalars(consulta.offset((page - 1) * limit).limit(limit)).all(), db.scalar(contagem)
 
-
-# --- Unidades --------------------------------------------------------------
 
 def obter_unidade(db: Session, unidade_id: int) -> Unidade:
     unidade = db.get(Unidade, unidade_id)
@@ -48,8 +44,6 @@ def salvar_unidade(db: Session, ator: Usuario, dados: dict, unidade_id: int | No
     db.commit()
     return unidade
 
-
-# --- Produtos --------------------------------------------------------------
 
 def obter_produto(db: Session, produto_id: int) -> Produto:
     produto = db.get(Produto, produto_id)
@@ -87,8 +81,6 @@ def desativar_produto(db: Session, ator: Usuario, produto_id: int) -> None:
     auditoria.registrar(db, "PRODUTO_DESATIVADO", "produto", produto.id, ator.id)
     db.commit()
 
-
-# --- Cardápio por unidade --------------------------------------------------
 
 def cardapio(db: Session, unidade_id: int, page: int, limit: int, dia: date | None = None):
     """Cardápio público: só itens disponíveis hoje (respeita sazonalidade), com indicação de estoque."""
@@ -143,8 +135,6 @@ def salvar_item_cardapio(db: Session, ator: Usuario, unidade_id: int, dados: dic
     db.commit()
     return item
 
-
-# --- Campanhas -------------------------------------------------------------
 
 def listar_campanhas(db: Session, page: int, limit: int, vigentes_em: date | None = None,
                      unidade_id: int | None = None, canal: CanalPedido | None = None):

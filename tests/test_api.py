@@ -1,5 +1,3 @@
-"""Testes de API. Os IDs (T01...) são os mesmos do Plano de Testes e da coleção Postman."""
-
 import json
 
 from app.application.pagamento_service import assinar
@@ -15,8 +13,6 @@ def criar_pedido(client, headers, **extra):
 def pagar(client, headers, pedido_id, token="tok_aprovado"):
     return client.post("/pagamentos", headers=headers, json={"pedidoId": pedido_id, "tokenPagamento": token})
 
-
-# --- Autenticação e autorização -------------------------------------------
 
 def test_T01_login_valido_retorna_token(client):
     r = client.post("/auth/login", json={"email": "cliente@raizes.com", "senha": "Cliente@123"})
@@ -53,8 +49,6 @@ def test_T05_gerente_nao_acessa_outra_unidade_403(client, gerente):
     assert r.json()["error"] == "UNIDADE_SEM_PERMISSAO"
 
 
-# --- Validação de dados ----------------------------------------------------
-
 def test_T06_pedido_sem_canal_422(client, cliente):
     corpo = {k: v for k, v in PEDIDO_APP.items() if k != "canalPedido"}
     r = client.post("/pedidos", headers=cliente, json=corpo)
@@ -75,8 +69,6 @@ def test_T08_registro_email_invalido_422(client):
     assert r.status_code == 422
     assert r.json()["details"][0]["field"] == "email"
 
-
-# --- Regras do fluxo principal --------------------------------------------
 
 def test_T09_pedido_valido_criado_201(client, cliente):
     r = criar_pedido(client, cliente)
@@ -137,8 +129,6 @@ def test_T16_idempotency_key_nao_duplica_pedido(client, cliente):
     assert primeiro.json()["id"] == segundo.json()["id"]
 
 
-# --- Pagamento mock e status ----------------------------------------------
-
 def test_T17_pagamento_aprovado_atualiza_status_e_pontua(client, cliente):
     pid = criar_pedido(client, cliente).json()["id"]
     r = pagar(client, cliente, pid)
@@ -172,7 +162,7 @@ def test_T20_gateway_indisponivel_503_pedido_continua_aguardando(client, cliente
     assert r.status_code == 503
     assert r.json()["error"] == "GATEWAY_INDISPONIVEL"
     assert client.get(f"/pedidos/{pid}", headers=cliente).json()["status"] == "AGUARDANDO_PAGAMENTO"
-    assert pagar(client, cliente, pid).json()["statusPedido"] == "PAGO"  # nova tentativa funciona
+    assert pagar(client, cliente, pid).json()["statusPedido"] == "PAGO"
 
 
 def test_T21_pagar_pedido_ja_pago_409(client, cliente):
@@ -192,7 +182,7 @@ def test_T22_pix_pendente_confirmado_por_webhook(client, cliente):
                     headers={"X-Assinatura": assinar(corpo), "Content-Type": "application/json"})
     assert r.status_code == 200 and r.json()["statusPedido"] == "PAGO"
     repetido = client.post("/pagamentos/webhook", content=corpo, headers={"X-Assinatura": assinar(corpo)})
-    assert repetido.json()["processado"] is False  # idempotente
+    assert repetido.json()["processado"] is False
 
 
 def test_T23_ciclo_cozinha_ate_entrega(client, cliente, cozinha, atendente):
@@ -219,8 +209,6 @@ def test_T25_cancelar_pedido_pago_exige_gerente_e_motivo(client, cliente, gerent
     assert r.json()["pagamentos"][0]["status"] == "ESTORNADO"
     assert client.get("/fidelidade/saldo", headers=cliente).json()["pontos"] == 0
 
-
-# --- Auditoria, fidelidade, cupons e LGPD ----------------------------------
 
 def test_T26_acoes_sensiveis_geram_auditoria(client, cliente, cozinha, gerente):
     pid = criar_pedido(client, cliente).json()["id"]

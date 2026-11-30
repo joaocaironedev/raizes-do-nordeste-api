@@ -1,5 +1,3 @@
-"""Estoque por unidade: consulta, movimentação manual e reserva/estorno por pedido."""
-
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 

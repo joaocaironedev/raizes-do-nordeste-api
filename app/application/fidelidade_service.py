@@ -1,5 +1,3 @@
-"""Programa de fidelidade: saldo, extrato, crédito e resgate de pontos."""
-
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 

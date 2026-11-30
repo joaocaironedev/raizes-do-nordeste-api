@@ -1,8 +1,3 @@
-"""Dados iniciais para demonstração e testes. Uso: python -m app.infrastructure.db.seed
-
-Idempotente: se já houver unidades cadastradas, não insere de novo.
-"""
-
 from datetime import date
 from decimal import Decimal
 

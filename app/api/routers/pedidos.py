@@ -1,5 +1,3 @@
-"""Rotas do fluxo crítico: pedidos e pagamentos."""
-
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from sqlalchemy.orm import Session
 

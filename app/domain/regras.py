@@ -1,5 +1,3 @@
-"""Regras de negócio puras (sem banco, sem HTTP), fáceis de testar isoladamente."""
-
 from datetime import date
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
@@ -12,8 +10,6 @@ CENTAVOS = Decimal("0.01")
 def dinheiro(valor) -> Decimal:
     return Decimal(valor).quantize(CENTAVOS, rounding=ROUND_HALF_UP)
 
-
-# --- Multicanalidade -------------------------------------------------------
 
 CANAIS_POR_PERFIL: dict[Perfil, set[CanalPedido]] = {
     Perfil.CLIENTE: {CanalPedido.APP, CanalPedido.WEB, CanalPedido.PICKUP, CanalPedido.TOTEM},
@@ -29,8 +25,6 @@ def validar_canal_para_perfil(perfil: Perfil, canal: CanalPedido) -> None:
             codigo="CANAL_NAO_PERMITIDO_PARA_PERFIL",
         )
 
-
-# --- Ciclo de vida do pedido ----------------------------------------------
 
 TRANSICOES: dict[StatusPedido, set[StatusPedido]] = {
     StatusPedido.AGUARDANDO_PAGAMENTO: {StatusPedido.PAGO, StatusPedido.PAGAMENTO_RECUSADO, StatusPedido.CANCELADO},
@@ -91,8 +85,6 @@ def validar_cancelamento(atual: StatusPedido, perfil: Perfil, eh_dono: bool, mot
         )
 
 
-# --- Cardápio --------------------------------------------------------------
-
 def item_disponivel_em(disponivel: bool, de: date | None, ate: date | None, dia: date) -> bool:
     """Produtos sazonais (ex.: período junino) só aparecem dentro da janela."""
     if not disponivel:
@@ -104,8 +96,6 @@ def item_disponivel_em(disponivel: bool, de: date | None, ate: date | None, dia:
     return True
 
 
-# --- Promoções -------------------------------------------------------------
-
 def calcular_desconto_campanha(subtotal: Decimal, tipo: TipoDesconto, valor: Decimal) -> Decimal:
     if tipo == TipoDesconto.PERCENTUAL:
         desconto = subtotal * valor / Decimal(100)
@@ -113,8 +103,6 @@ def calcular_desconto_campanha(subtotal: Decimal, tipo: TipoDesconto, valor: Dec
         desconto = valor
     return dinheiro(min(desconto, subtotal))
 
-
-# --- Fidelidade ------------------------------------------------------------
 
 def pontos_ganhos(total_pago: Decimal, pontos_por_real: int) -> int:
     return int(total_pago.to_integral_value(rounding=ROUND_DOWN)) * pontos_por_real
@@ -146,8 +134,6 @@ def calcular_desconto_pontos(
         )
     return desconto
 
-
-# --- Privacidade -----------------------------------------------------------
 
 def mascarar_email(email: str) -> str:
     usuario, _, dominio = email.partition("@")

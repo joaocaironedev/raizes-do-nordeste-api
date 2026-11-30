@@ -1,5 +1,3 @@
-"""Rotas de unidades, cardápio por unidade, produtos e campanhas."""
-
 from datetime import date
 
 from fastapi import APIRouter, Depends, Query, Response

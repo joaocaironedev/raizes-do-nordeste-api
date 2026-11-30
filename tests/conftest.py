@@ -1,11 +1,9 @@
-"""Cada teste roda num banco SQLite novo, já com o seed aplicado."""
-
 import os
 import tempfile
 
 _arquivo = os.path.join(tempfile.mkdtemp(), "teste.db")
 os.environ["DATABASE_URL"] = f"sqlite:///{_arquivo}"
-os.environ["BCRYPT_ROUNDS"] = "4"  # hash mais rápido só nos testes
+os.environ["BCRYPT_ROUNDS"] = "4"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
